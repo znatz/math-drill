@@ -216,6 +216,47 @@
     .res { grid-template-columns: 40px 1fr; }
     .mark { font-size: 1.8rem; }
   }
+
+  /* ===== ごほうびゲーム: りんごスライス ===== */
+  .reward { background: linear-gradient(135deg, #fff1d6, #ffe0e0); border: 3px dashed #ff8a6b; }
+  .reward h2 { margin: 0 0 6px; color: #d8453b; }
+  .reward p { margin: 0 0 14px; }
+  button.reward-btn { background: #e8453c; box-shadow: 0 4px 0 #b32f28; font-size: 1.25rem; }
+  button.reward-btn:active { box-shadow: 0 1px 0 #b32f28; }
+  .reward-hint { text-align: center; color: var(--muted); font-size: .95rem; margin-top: 10px; }
+  .lvl-list { display: grid; gap: 12px; margin: 16px 0; }
+  button.lvl {
+    display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center;
+    width: 100%; text-align: left; padding: 12px 18px; border-radius: 20px;
+    background: #fff; color: var(--text); border: 3px solid #f2c7a0; box-shadow: 0 4px 0 #f2c7a0;
+  }
+  button.lvl:active { box-shadow: 0 1px 0 #f2c7a0; }
+  button.lvl .no { font-size: 2rem; text-align: center; }
+  button.lvl .nm { font-size: 1.2rem; }
+  button.lvl .ds { display: block; font-size: .85rem; color: var(--muted); font-weight: normal; }
+  button.lvl .st { font-size: 1.1rem; white-space: nowrap; }
+  button.lvl:disabled { background: #efe9dc; border-color: #ddd3bd; box-shadow: 0 4px 0 #ddd3bd; opacity: .75; }
+  main.game-mode { max-width: 900px; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; }
+  .hud { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 16px; }
+  .hud .lv { font-weight: bold; color: var(--main-dark); }
+  .hud .goal { flex: 1; min-width: 150px; font-weight: bold; }
+  .hud .goal .bar { margin: 4px 0 0; height: 10px; }
+  .hud .goal .bar > div { background: #e8453c; }
+  .hud .time { font-weight: bold; font-variant-numeric: tabular-nums; min-width: 4.2em; }
+  .hud .hearts { letter-spacing: 2px; }
+  .hud button { padding: 6px 14px; font-size: .9rem; background: #fff; color: var(--text); border: 2px solid #e8d9b5; box-shadow: none; }
+  .hud button:active { transform: none; }
+  .stage { position: relative; flex: 1; min-height: 360px; border-radius: 20px; overflow: hidden; box-shadow: 0 4px 14px rgba(120,90,30,.2); background: #bfe6f5; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; -webkit-user-select: none; user-select: none; }
+  .ovl { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(40,30,20,.45); }
+  .ovl[hidden] { display: none; }
+  .ovl .box { background: #fff; border-radius: 24px; padding: 22px 22px 20px; max-width: 460px; width: 100%; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,.3); }
+  .ovl h2 { margin: 0 0 8px; font-size: 1.6rem; color: var(--main-dark); }
+  .ovl p { margin: 6px 0; }
+  .ovl .tips { text-align: left; display: inline-block; margin: 6px 0 12px; }
+  .ovl .big-stars { font-size: 2.4rem; letter-spacing: 4px; }
+  .ovl .btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 12px; }
+  .ovl .btns button { padding: 10px 22px; font-size: 1.05rem; }
 </style>
 </head>
 <body>
@@ -595,6 +636,7 @@ function renderResult() {
     <section class="card score">
       <div class="big">${score}<small> / ${TOTAL} 問 せいかい</small></div>
       <div class="msg">${message(score)}</div>
+      ${score < REWARD_MIN ? `<p class="reward-hint">💡 ${REWARD_MIN}問 せいかいすると ごほうびゲームが あそべるよ!(あと ${REWARD_MIN - score} 問)</p>` : ''}
       <div class="counts">
         <span class="pill ok">○ せいかい ${score} 問</span>
         <span class="pill ng">× まちがい ${TOTAL - score} 問</span>
@@ -606,12 +648,19 @@ function renderResult() {
       <p class="share-msg" id="shareMsg" role="status"></p>
       <div class="preview" id="previewBox" hidden></div>
     </section>
+    ${score >= REWARD_MIN ? `<section class="card reward center">
+      <h2>🎁 ごほうびゲーム!</h2>
+      <p>${REWARD_MIN}問いじょう せいかい、おめでとう!<br>りんごを スパッと きる ゲームで あそべるよ。</p>
+      <button id="rewardBtn" class="reward-btn" type="button">🍎 りんごスライスで あそぶ</button>
+    </section>` : ''}
     <section class="card">
       <h2 style="margin-top:0">問題と答えあわせ</h2>
       <ul class="results">${items}</ul>
       <div class="center"><button id="retryBtn" class="secondary">もういちど あたらしい問題で あそぶ</button></div>
     </section>`;
   document.getElementById('retryBtn').onclick = startQuiz;
+  const rb = document.getElementById('rewardBtn');
+  if (rb) rb.onclick = () => { SFX.unlock(); renderGameMenu(); };
   // 画像は先に作っておく(ボタンを押した瞬間にシェアできるように)
   state.shareBlob = null;
   state.sharePromise = buildResultImage(state.results, score)
@@ -870,6 +919,449 @@ async function showPreview(blob, score) {
 }
 
 renderStart();
+</script>
+
+<!-- ===== ごほうびゲーム: りんごスライス ===== -->
+<script>
+const REWARD_MIN = 8;                       // この点数以上でごほうびゲームが出る
+const PROGRESS_KEY = 'sansu_apple_progress_v1';
+
+const LEVELS = [
+  { name: 'やさしい',         time: 40, target: 8,  g: 1.25, interval: [1.0, 1.5],  burst: [1, 1], gold: 0,    bad: 0,    size: 1.15 },
+  { name: 'ふつう',           time: 35, target: 14, g: 1.65, interval: [0.75, 1.15], burst: [1, 2], gold: 0.12, bad: 0,    size: 1.0 },
+  { name: 'むずかしい',       time: 35, target: 18, g: 2.0,  interval: [0.65, 1.0],  burst: [1, 3], gold: 0.12, bad: 0.16, size: 0.92 },
+  { name: 'とてもむずかしい', time: 35, target: 24, g: 2.4,  interval: [0.55, 0.9],  burst: [2, 4], gold: 0.1,  bad: 0.2,  size: 0.82 },
+  { name: 'でんせつ',         time: 40, target: 32, g: 2.8,  interval: [0.45, 0.75], burst: [2, 5], gold: 0.1,  bad: 0.24, size: 0.76 }
+];
+const LV_ICON = ['🍎', '🍎', '🍏', '🔥', '👑'];
+
+function loadProgress() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PROGRESS_KEY));
+    if (p && typeof p.unlocked === 'number') return { unlocked: Math.min(LEVELS.length, Math.max(1, p.unlocked)), stars: p.stars || {} };
+  } catch (e) {}
+  return { unlocked: 1, stars: {} };
+}
+function saveProgress(p) { try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(p)); } catch (e) {} }
+
+/* ----- 音(WebAudioでつくる。ファイルは不要) ----- */
+const SFX = (() => {
+  let ac = null, muted = false, noiseBuf = null;
+  const get = () => {
+    if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; } }
+    if (ac && ac.state === 'suspended') ac.resume();
+    return ac;
+  };
+  function tone(f, d, type, vol, delay = 0, slideTo) {
+    const a = get(); if (!a || muted) return;
+    const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + d);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + 0.02);
+  }
+  function swish() {
+    const a = get(); if (!a || muted) return;
+    if (!noiseBuf) {
+      noiseBuf = a.createBuffer(1, Math.floor(a.sampleRate * 0.14), a.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2);
+    }
+    const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    s.buffer = noiseBuf; f.type = 'highpass'; f.frequency.value = 1800; g.gain.value = 0.35;
+    s.connect(f); f.connect(g); g.connect(a.destination); s.start();
+  }
+  return {
+    unlock: get,
+    get muted() { return muted; },
+    toggle() { muted = !muted; return muted; },
+    slice() { swish(); tone(520, 0.08, 'triangle', 0.18, 0, 260); },
+    gold()  { swish(); tone(880, 0.12, 'sine', 0.2, 0); tone(1320, 0.18, 'sine', 0.2, 0.08); },
+    bad()   { tone(160, 0.35, 'sawtooth', 0.22, 0, 70); },
+    combo() { tone(660, 0.1, 'square', 0.1, 0); tone(990, 0.14, 'square', 0.1, 0.07); },
+    clear() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.25, 'triangle', 0.22, i * 0.12)); },
+    fail()  { tone(330, 0.25, 'triangle', 0.2, 0); tone(247, 0.4, 'triangle', 0.2, 0.2); }
+  };
+})();
+
+/* ----- メニュー ----- */
+function renderGameMenu() {
+  stopGame();
+  app.className = '';
+  const prog = loadProgress();
+  const rows = LEVELS.map((L, i) => {
+    const open = i < prog.unlocked, st = prog.stars[i + 1] || 0;
+    const stars = st ? '⭐'.repeat(st) + '☆'.repeat(3 - st) : (open ? '☆☆☆' : '🔒');
+    const note = L.bad ? `${L.target}こ きろう・むらさきりんごに ちゅうい` : `${L.target}こ きろう`;
+    return `<button class="lvl" data-lv="${i}" ${open ? '' : 'disabled'}>
+      <span class="no">${LV_ICON[i]}</span>
+      <span class="nm">レベル ${i + 1}  ${L.name}<span class="ds">${note}</span></span>
+      <span class="st">${stars}</span></button>`;
+  }).join('');
+  app.innerHTML = `
+    <h1>🍎 りんごスライス</h1>
+    <p class="sub">ごほうびゲーム!  ゆびで スパッと きっちゃおう</p>
+    <section class="card">
+      <div class="lvl-list">${rows}</div>
+      <div class="center"><button id="gmBack" class="secondary">けっかに もどる</button></div>
+    </section>`;
+  app.querySelectorAll('button.lvl').forEach(b => b.onclick = () => { SFX.unlock(); startGame(+b.dataset.lv); });
+  document.getElementById('gmBack').onclick = renderResult;
+  window.scrollTo(0, 0);
+}
+
+/* ----- ゲーム本体 ----- */
+let GAME = null;
+
+function stopGame() {
+  if (!GAME) return;
+  GAME.stopped = true;
+  cancelAnimationFrame(GAME.raf);
+  if (GAME.ro) GAME.ro.disconnect();
+  window.removeEventListener('resize', GAME.onResize);
+  GAME = null;
+}
+
+function startGame(li) {
+  stopGame();
+  const L = LEVELS[li];
+  app.className = 'game-mode';
+  app.innerHTML = `
+    <section class="card hud">
+      <span class="lv">Lv.${li + 1} ${L.name}</span>
+      <span class="goal"><span id="gGoal">🍎 0 / ${L.target}</span><div class="bar"><div id="gBar" style="width:0%"></div></div></span>
+      <span class="time" id="gTime">⏱ ${L.time}</span>
+      <span class="hearts" id="gHearts">${L.bad ? '❤️❤️❤️' : ''}</span>
+      <button id="gSound" type="button">${SFX.muted ? '🔇' : '🔊'}</button>
+      <button id="gQuit" type="button">やめる</button>
+    </section>
+    <div class="stage" id="stage">
+      <canvas id="gc"></canvas>
+      <div class="ovl" id="ovl"></div>
+    </div>`;
+
+  const stage = document.getElementById('stage');
+  const cv = document.getElementById('gc');
+  const ctx = cv.getContext('2d');
+  const ovl = document.getElementById('ovl');
+
+  const G = GAME = {
+    L, li, ctx, W: 300, H: 300, dpr: 1, R: 36,
+    phase: 'ready', time: L.time, prog: 0, hearts: 3, heartsLost: 0,
+    apples: [], halves: [], parts: [], pops: [], queue: [], trail: [],
+    spawnT: 0.6, shake: 0, flash: 0, swipeHits: 0, drawing: false, last: 0, stopped: false, raf: 0, ro: null
+  };
+
+  function resize() {
+    const r = stage.getBoundingClientRect();
+    G.dpr = window.devicePixelRatio || 1;
+    G.W = Math.max(200, r.width); G.H = Math.max(200, r.height);
+    cv.width = Math.round(G.W * G.dpr); cv.height = Math.round(G.H * G.dpr);
+    G.R = Math.max(24, Math.min(54, Math.min(G.W, G.H) * 0.09)) * L.size;
+  }
+  G.onResize = resize;
+  if (window.ResizeObserver) { G.ro = new ResizeObserver(resize); G.ro.observe(stage); }
+  else window.addEventListener('resize', resize);
+  resize();
+
+  document.getElementById('gQuit').onclick = renderGameMenu;
+  document.getElementById('gSound').onclick = e => { e.currentTarget.textContent = SFX.toggle() ? '🔇' : '🔊'; };
+
+  /* --- 入力 --- */
+  const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() }; };
+  cv.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (G.phase !== 'play') return;
+    cv.setPointerCapture(e.pointerId);
+    G.drawing = true; G.swipeHits = 0;
+    const p = pos(e); G.trail = [p]; G.lastPt = p;
+    tapSlice(p);
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!G.drawing || G.phase !== 'play') return;
+    e.preventDefault();
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const ev of (evs.length ? evs : [e])) {
+      const p = pos(ev), q = G.lastPt || p;
+      if (Math.hypot(p.x - q.x, p.y - q.y) < 2) continue;
+      G.lastPt = p;
+      G.trail.push(p);
+      sliceSegment(q, p);
+    }
+  });
+  const up = () => { G.drawing = false; };
+  cv.addEventListener('pointerup', up);
+  cv.addEventListener('pointercancel', up);
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+
+  /* --- 生成 --- */
+  function launch(kind) {
+    const a = G, H = a.H, W = a.W, g = L.g * H;
+    const apexH = H * (0.6 + Math.random() * 0.25);
+    const vy = -Math.sqrt(2 * g * apexH);
+    const tApex = -vy / g;
+    const x = W * (0.12 + Math.random() * 0.76);
+    const tx = W * (0.25 + Math.random() * 0.5);
+    const vx = (tx - x) / (2 * tApex);
+    G.apples.push({ kind, x, y: H + a.R, vx, vy, g, r: a.R * (kind === 'gold' ? 0.92 : 1), rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 4 });
+  }
+  function chooseKind() {
+    const r = Math.random();
+    if (r < L.bad) return 'bad';
+    if (r < L.bad + L.gold) return 'gold';
+    return 'red';
+  }
+  function spawnLogic(dt) {
+    for (const q of G.queue) q.t -= dt;
+    G.queue = G.queue.filter(q => { if (q.t <= 0) { launch(q.k); return false; } return true; });
+    G.spawnT -= dt;
+    if (G.spawnT <= 0) {
+      const n = ri(L.burst[0], L.burst[1]);
+      for (let i = 0; i < n; i++) G.queue.push({ t: i * 0.13, k: chooseKind() });
+      G.spawnT = L.interval[0] + Math.random() * (L.interval[1] - L.interval[0]);
+    }
+  }
+
+  /* --- スライス --- */
+  function tapSlice(p) {
+    for (const a of G.apples) if (Math.hypot(a.x - p.x, a.y - p.y) < a.r * 1.05) { cut(a, Math.random() * Math.PI); break; }
+  }
+  function sliceSegment(p0, p1) {
+    const ang = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+    for (const a of G.apples.slice()) {
+      const d = distSeg(a.x, a.y, p0, p1);
+      if (d < a.r * 1.05) cut(a, ang);
+    }
+  }
+  function distSeg(px, py, a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+    let t = l2 ? ((px - a.x) * dx + (py - a.y) * dy) / l2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(px - (a.x + t * dx), py - (a.y + t * dy));
+  }
+  function cut(a, ang) {
+    const i = G.apples.indexOf(a); if (i < 0) return;
+    G.apples.splice(i, 1);
+    const cutLocal = ang - a.rot, nx = -Math.sin(ang), ny = Math.cos(ang), sp = a.r * 3.2;
+    [1, -1].forEach(side => {
+      G.halves.push({ kind: a.kind, r: a.r, x: a.x, y: a.y, vx: a.vx * 0.6 + nx * sp * side, vy: a.vy * 0.6 + ny * sp * side,
+        g: a.g, rot: a.rot, vr: a.vr + side * 2.5, cut: cutLocal, side });
+    });
+    const col = a.kind === 'bad' ? ['#7a5aa8', '#b6d36a'] : a.kind === 'gold' ? ['#ffd54a', '#fff3a0'] : ['#e8453c', '#fff3c9'];
+    for (let k = 0; k < 14; k++) {
+      const s = 80 + Math.random() * 260, d = Math.random() * 6.28;
+      G.parts.push({ x: a.x, y: a.y, vx: Math.cos(d) * s, vy: Math.sin(d) * s - 60, r: 2 + Math.random() * 4, life: 0.5 + Math.random() * 0.4, max: 0.9, c: col[k % 2] });
+    }
+    G.swipeHits++;
+    if (a.kind === 'bad') {
+      G.hearts--; G.heartsLost++; G.shake = 0.3; G.flash = 0.35;
+      pop(a.x, a.y, '💔', '#d8453b'); SFX.bad(); updateHud();
+      if (G.hearts <= 0) endGame(false, 'hearts');
+      return;
+    }
+    let pts = a.kind === 'gold' ? 3 : 1;
+    if (a.kind === 'gold') { SFX.gold(); pop(a.x, a.y, '+3 ✨', '#e0951a'); } else { SFX.slice(); pop(a.x, a.y, '+1', '#fff'); }
+    if (G.swipeHits >= 3) { pts += 1; SFX.combo(); pop(a.x, a.y - 30, `コンボ×${G.swipeHits}! +1`, '#ff5fa2'); }
+    G.prog += pts; updateHud();
+    if (G.prog >= L.target) endGame(true);
+  }
+  function pop(x, y, text, color) { G.pops.push({ x, y, text, color, life: 0.9 }); }
+
+  function updateHud() {
+    document.getElementById('gGoal').textContent = `🍎 ${Math.min(G.prog, L.target)} / ${L.target}`;
+    document.getElementById('gBar').style.width = Math.min(100, G.prog / L.target * 100) + '%';
+    document.getElementById('gTime').textContent = `⏱ ${Math.max(0, Math.ceil(G.time))}`;
+    if (L.bad) document.getElementById('gHearts').textContent = '❤️'.repeat(Math.max(0, G.hearts)) + '🖤'.repeat(3 - Math.max(0, G.hearts));
+  }
+
+  /* --- おわり --- */
+  function endGame(win, why) {
+    if (G.phase === 'end') return;
+    G.phase = 'end'; G.drawing = false;
+    const next = li + 1 < LEVELS.length;
+    let html;
+    if (win) {
+      SFX.clear();
+      const ratio = G.time / L.time;
+      let st = ratio > 0.5 ? 3 : ratio > 0.25 ? 2 : 1;
+      st = Math.max(1, st - G.heartsLost);
+      const prog = loadProgress();
+      prog.stars[li + 1] = Math.max(prog.stars[li + 1] || 0, st);
+      if (next) prog.unlocked = Math.max(prog.unlocked, li + 2);
+      saveProgress(prog);
+      for (let k = 0; k < 70; k++) {
+        const d = Math.random() * 6.28, s = 150 + Math.random() * 350;
+        G.parts.push({ x: G.W / 2, y: G.H * 0.4, vx: Math.cos(d) * s, vy: Math.sin(d) * s - 200, r: 3 + Math.random() * 4, life: 1.6, max: 1.6, c: pick(['#ff5fa2', '#ffd54a', '#3bb3a3', '#4aa8ff', '#e8453c']) });
+      }
+      html = `<h2>${next ? '🎉 クリア!' : '👑 ぜんぶ クリア! すごい!'}</h2>
+        <div class="big-stars">${'⭐'.repeat(st)}${'☆'.repeat(3 - st)}</div>
+        <p>${next ? 'つぎの レベルに すすもう!' : 'りんごマスターに なったよ!'}</p>
+        <div class="btns">${next ? '<button id="oNext">つぎのレベルへ</button>' : ''}<button class="secondary" id="oRetry">もういちど</button><button class="secondary" id="oMenu">レベルえらび</button></div>`;
+    } else {
+      SFX.fail();
+      html = `<h2>${why === 'hearts' ? '💔 むらさきりんごに さわっちゃった!' : '⏱ じかんぎれ!'}</h2>
+        <p>${G.prog} / ${L.target} こ だったよ。<br>もういちど ちょうせんしよう!</p>
+        <div class="btns"><button id="oRetry">もういちど</button><button class="secondary" id="oMenu">レベルえらび</button></div>`;
+    }
+    ovl.innerHTML = `<div class="box">${html}</div>`; ovl.hidden = false;
+    const q = id => document.getElementById(id);
+    if (q('oNext')) q('oNext').onclick = () => startGame(li + 1);
+    q('oRetry').onclick = () => startGame(li);
+    q('oMenu').onclick = renderGameMenu;
+  }
+
+  /* --- はじめる前の説明 --- */
+  const tips = [`<li>ゆびで スッと なぞって りんごを きろう!</li>`,
+    `<li>🍎 +1 ・ ✨金の りんご +3</li>`,
+    L.bad ? `<li>💜 むらさきの りんごは <b>きっちゃダメ!</b> (ハート3つ)</li>` : '',
+    `<li>3こ いっぺんに きると コンボ!</li>`].join('');
+  ovl.innerHTML = `<div class="box"><h2>Lv.${li + 1} ${L.name}</h2>
+    <p><b>${L.time}びょう</b> で <b>${L.target}こ</b> きろう!</p>
+    <ul class="tips">${tips}</ul><div><button id="oGo">スタート!</button></div></div>`;
+  document.getElementById('oGo').onclick = () => { SFX.unlock(); ovl.hidden = true; G.phase = 'play'; G.last = performance.now(); };
+
+  /* --- えがく --- */
+  const PAL = {
+    red:  ['#ff7a68', '#d8312b', '#9c1a1a'],
+    gold: ['#fff7b0', '#ffc933', '#d9881a'],
+    bad:  ['#a98bd0', '#5d3f8a', '#2f1f4f']
+  };
+  function applePath(c, r) {
+    c.beginPath();
+    c.moveTo(0, -r * 0.72);
+    c.bezierCurveTo(r * 0.45, -r * 1.1, r * 1.15, -r * 0.55, r * 1.0, r * 0.15);
+    c.bezierCurveTo(r * 0.85, r * 0.85, r * 0.35, r * 1.1, 0, r * 0.95);
+    c.bezierCurveTo(-r * 0.35, r * 1.1, -r * 0.85, r * 0.85, -r * 1.0, r * 0.15);
+    c.bezierCurveTo(-r * 1.15, -r * 0.55, -r * 0.45, -r * 1.1, 0, -r * 0.72);
+    c.closePath();
+  }
+  function drawApple(c, kind, r) {
+    const p = PAL[kind];
+    const gr = c.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r * 1.15);
+    gr.addColorStop(0, p[0]); gr.addColorStop(0.55, p[1]); gr.addColorStop(1, p[2]);
+    applePath(c, r); c.fillStyle = gr; c.fill();
+    c.lineWidth = Math.max(1.5, r * 0.05); c.strokeStyle = 'rgba(0,0,0,.25)'; c.stroke();
+    // へた と は
+    c.strokeStyle = '#6b4423'; c.lineWidth = Math.max(2, r * 0.1); c.lineCap = 'round';
+    c.beginPath(); c.moveTo(0, -r * 0.7); c.quadraticCurveTo(r * 0.05, -r * 1.0, r * 0.2, -r * 1.12); c.stroke();
+    c.fillStyle = kind === 'bad' ? '#7a8f3a' : '#4fae4a';
+    c.beginPath(); c.ellipse(r * 0.38, -r * 0.98, r * 0.28, r * 0.13, -0.5, 0, 6.28); c.fill();
+    // つや
+    c.fillStyle = 'rgba(255,255,255,.55)';
+    c.beginPath(); c.ellipse(-r * 0.45, -r * 0.3, r * 0.17, r * 0.3, 0.5, 0, 6.28); c.fill();
+    if (kind === 'bad') {            // おこった顔
+      c.strokeStyle = '#fff'; c.lineWidth = Math.max(2, r * 0.09);
+      c.beginPath();
+      c.moveTo(-r * 0.5, -r * 0.05); c.lineTo(-r * 0.2, r * 0.15);
+      c.moveTo(-r * 0.2, -r * 0.05); c.lineTo(-r * 0.5, r * 0.15);
+      c.moveTo(r * 0.2, -r * 0.05); c.lineTo(r * 0.5, r * 0.15);
+      c.moveTo(r * 0.5, -r * 0.05); c.lineTo(r * 0.2, r * 0.15);
+      c.moveTo(-r * 0.35, r * 0.55); c.lineTo(-r * 0.15, r * 0.42); c.lineTo(0, r * 0.55); c.lineTo(r * 0.15, r * 0.42); c.lineTo(r * 0.35, r * 0.55);
+      c.stroke();
+    }
+    if (kind === 'gold') {           // きらきら
+      c.fillStyle = '#fff';
+      [[0.45, -0.1, 0.12], [0.2, 0.45, 0.08]].forEach(([x, y, s]) => {
+        c.beginPath(); c.moveTo(r * x, r * (y - s * 2)); c.lineTo(r * (x + s * 0.5), r * (y - s * 0.5)); c.lineTo(r * (x + s * 2), r * y);
+        c.lineTo(r * (x + s * 0.5), r * (y + s * 0.5)); c.lineTo(r * x, r * (y + s * 2)); c.lineTo(r * (x - s * 0.5), r * (y + s * 0.5));
+        c.lineTo(r * (x - s * 2), r * y); c.lineTo(r * (x - s * 0.5), r * (y - s * 0.5)); c.closePath(); c.fill();
+      });
+    }
+  }
+  function drawHalf(c, h) {
+    const th = h.cut + h.rot, big = h.r * 3, t = h.r * 0.16;
+    c.save(); c.translate(h.x, h.y); c.rotate(th);
+    c.beginPath(); c.rect(-big, h.side > 0 ? 0 : -big, big * 2, big); c.clip();
+    c.rotate(-h.cut); drawApple(c, h.kind, h.r); c.rotate(h.cut);
+    c.save();                                   // きりくちの果肉
+    c.beginPath(); c.rect(-big, h.side > 0 ? 0 : -t, big * 2, t); c.clip();
+    c.rotate(-h.cut); applePath(c, h.r * 0.97);
+    c.fillStyle = h.kind === 'bad' ? '#c9dd85' : '#fff6d2'; c.fill();
+    c.restore();
+    c.fillStyle = '#5a3a1e';                    // たね
+    [-1, 1].forEach(s => { c.beginPath(); c.ellipse(s * h.r * 0.14, h.side * t * 0.7, h.r * 0.05, h.r * 0.09, 0, 0, 6.28); c.fill(); });
+    c.restore();
+  }
+  function drawBg(c) {
+    const sky = c.createLinearGradient(0, 0, 0, G.H);
+    sky.addColorStop(0, '#9fdcf5'); sky.addColorStop(0.7, '#e6f6e0'); sky.addColorStop(1, '#8fd18a');
+    c.fillStyle = sky; c.fillRect(0, 0, G.W, G.H);
+    c.fillStyle = 'rgba(255,255,255,.7)';
+    [[0.18, 0.15, 0.07], [0.62, 0.1, 0.09], [0.85, 0.28, 0.06]].forEach(([x, y, s]) => {
+      const R = Math.min(G.W, G.H) * s;
+      c.beginPath(); c.arc(G.W * x, G.H * y, R, 0, 6.28); c.arc(G.W * x + R * 1.1, G.H * y + R * 0.2, R * 0.8, 0, 6.28); c.arc(G.W * x - R * 1.1, G.H * y + R * 0.25, R * 0.7, 0, 6.28); c.fill();
+    });
+  }
+
+  function step(dt) {
+    if (G.phase === 'play') {
+      G.time -= dt;
+      if (G.time <= 0) { G.time = 0; updateHud(); endGame(false, 'time'); }
+      else { spawnLogic(dt); }
+      const sec = Math.ceil(G.time);
+      const te = document.getElementById('gTime');
+      if (te && te.dataset.s !== String(sec)) { te.dataset.s = sec; updateHud(); }
+    }
+    const move = o => { o.vy += o.g * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.rot += o.vr * dt; };
+    G.apples.forEach(move); G.halves.forEach(move);
+    G.apples = G.apples.filter(a => !(a.y > G.H + a.r * 2 && a.vy > 0));
+    G.halves = G.halves.filter(h => !(h.y > G.H + h.r * 2 && h.vy > 0));
+    G.parts.forEach(p => { p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; });
+    G.parts = G.parts.filter(p => p.life > 0);
+    G.pops.forEach(p => { p.y -= 40 * dt; p.life -= dt; });
+    G.pops = G.pops.filter(p => p.life > 0);
+    const now = performance.now();
+    G.trail = G.trail.filter(p => now - p.t < 180);
+    if (!G.drawing && G.trail.length) G.trail = G.trail.filter(p => now - p.t < 180);
+    G.shake = Math.max(0, G.shake - dt); G.flash = Math.max(0, G.flash - dt);
+  }
+
+  function render() {
+    const c = ctx;
+    c.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
+    c.save();
+    if (G.shake > 0) c.translate((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12);
+    drawBg(c);
+    G.apples.forEach(a => { c.save(); c.translate(a.x, a.y); c.rotate(a.rot); drawApple(c, a.kind, a.r); c.restore(); });
+    G.halves.forEach(h => drawHalf(c, h));
+    G.parts.forEach(p => { c.globalAlpha = Math.max(0, Math.min(1, p.life / p.max)); c.fillStyle = p.c; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.28); c.fill(); });
+    c.globalAlpha = 1;
+    // ブレードのあと
+    const now = performance.now();
+    if (G.trail.length > 1) {
+      c.lineCap = 'round'; c.lineJoin = 'round';
+      for (let i = 1; i < G.trail.length; i++) {
+        const a = G.trail[i - 1], b = G.trail[i], k = 1 - (now - b.t) / 180;
+        if (k <= 0) continue;
+        c.strokeStyle = `rgba(255,255,255,${0.9 * k})`; c.lineWidth = 3 + 9 * k;
+        c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+        c.strokeStyle = `rgba(120,200,255,${0.5 * k})`; c.lineWidth = 1 + 4 * k;
+        c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+      }
+    }
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    G.pops.forEach(p => {
+      c.globalAlpha = Math.min(1, p.life * 2);
+      c.font = `bold ${Math.round(Math.max(20, G.R * 0.7))}px ${IMG_FONT}`;
+      c.lineWidth = 5; c.strokeStyle = 'rgba(60,40,20,.7)'; c.strokeText(p.text, p.x, p.y);
+      c.fillStyle = p.color; c.fillText(p.text, p.x, p.y);
+    });
+    c.globalAlpha = 1;
+    c.restore();
+    if (G.flash > 0) { c.fillStyle = `rgba(216,69,59,${G.flash})`; c.fillRect(0, 0, G.W, G.H); }
+  }
+
+  function loop(ts) {
+    if (G.stopped) return;
+    const dt = Math.min(0.033, (ts - (G.lastTs || ts)) / 1000);
+    G.lastTs = ts;
+    step(dt); render();
+    G.raf = requestAnimationFrame(loop);
+  }
+  G.raf = requestAnimationFrame(loop);
+  updateHud();
+  window.scrollTo(0, 0);
+}
 </script>
 </body>
 </html>
